@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaBoard — личный фокус-дэшборд</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23070911'/%3E%3Cpath d='M18 36 29 47 48 18' fill='none' stroke='%2368e1fd' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --bg: #070911;
+            --panel: rgba(255, 255, 255, 0.08);
+            --panel-strong: rgba(255, 255, 255, 0.13);
+            --text: #f6f7fb;
+            --muted: rgba(246, 247, 251, 0.64);
+            --line: rgba(255, 255, 255, 0.12);
+            --accent: #68e1fd;
+            --accent-2: #8b5cf6;
+            --good: #4ade80;
+            --warn: #fbbf24;
+            --danger: #fb7185;
+            --shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(104, 225, 253, 0.22), transparent 34rem),
+                radial-gradient(circle at 85% 18%, rgba(139, 92, 246, 0.28), transparent 34rem),
+                linear-gradient(135deg, #070911 0%, #111827 54%, #090b14 100%);
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        button, input {
+            font: inherit;
+        }
+
+        .shell {
+            width: min(1160px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 40px;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 34px;
+            padding: clamp(28px, 5vw, 58px);
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04)),
+                rgba(255, 255, 255, 0.06);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(26px);
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: linear-gradient(135deg, black, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+            gap: 32px;
+            align-items: center;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--accent);
+            background: rgba(104, 225, 253, 0.08);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        h1, h2, h3, p {
+            margin: 0;
+        }
+
+        h1 {
+            max-width: 740px;
+            margin-top: 18px;
+            font-size: clamp(42px, 8vw, 86px);
+            line-height: 0.9;
+            letter-spacing: -0.08em;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #ffffff, var(--accent) 48%, #c4b5fd);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .lead {
+            max-width: 620px;
+            margin-top: 20px;
+            color: var(--muted);
+            font-size: clamp(17px, 2vw, 20px);
+            line-height: 1.7;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 16px;
+            color: #06111c;
+            background: linear-gradient(135deg, var(--accent), #a7f3d0);
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+            box-shadow: 0 16px 38px rgba(104, 225, 253, 0.23);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 46px rgba(104, 225, 253, 0.32);
+        }
+
+        .btn.secondary {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid var(--line);
+            box-shadow: none;
+        }
+
+        .btn.icon {
+            width: 44px;
+            min-height: 44px;
+            padding: 0;
+            border-radius: 14px;
+        }
+
+        .hero-card {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            padding: 24px;
+            background: rgba(7, 9, 17, 0.56);
+        }
+
+        .hero-card::after {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            right: -96px;
+            top: -96px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(104, 225, 253, 0.34), transparent 64%);
+        }
+
+        .pulse-ring {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: min(260px, 100%);
+            aspect-ratio: 1;
+            margin: 12px auto 24px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at center, rgba(7, 9, 17, 0.92) 0 56%, transparent 57%),
+                conic-gradient(from 180deg, var(--accent), var(--accent-2), var(--good), var(--accent));
+            box-shadow: inset 0 0 50px rgba(255, 255, 255, 0.05), 0 0 70px rgba(104, 225, 253, 0.22);
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        .pulse-ring strong {
+            font-size: clamp(44px, 8vw, 62px);
+            letter-spacing: -0.08em;
+        }
+
+        .pulse-ring span {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.025); }
+        }
+
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .mini-stat {
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .mini-stat b {
+            display: block;
+            font-size: 21px;
+        }
+
+        .mini-stat span {
+            display: block;
+            margin-top: 2px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .section {
+            margin-top: 24px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 24px;
+        }
+
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            padding: 22px;
+            background: var(--panel);
+            box-shadow: 0 18px 70px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(24px);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .panel h2 {
+            font-size: 22px;
+            letter-spacing: -0.04em;
+        }
+
+        .panel-header p {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .task-form {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .field {
+            min-height: 48px;
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 0 14px;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.07);
+            outline: none;
+        }
+
+        .field:focus {
+            border-color: rgba(104, 225, 253, 0.75);
+            box-shadow: 0 0 0 4px rgba(104, 225, 253, 0.12);
+        }
+
+        .task-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .task {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 12px;
+            align-items: center;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.055);
+        }
+
+        .task.done .task-title {
+            color: var(--muted);
+            text-decoration: line-through;
+        }
+
+        .check {
+            width: 28px;
+            height: 28px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .task.done .check {
+            border-color: rgba(74, 222, 128, 0.6);
+            background: rgba(74, 222, 128, 0.18);
+            color: var(--good);
+        }
+
+        .task-title {
+            overflow-wrap: anywhere;
+            font-weight: 700;
+        }
+
+        .task-meta {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .ghost {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 8px 10px;
+            color: var(--muted);
+            background: rgba(255, 255, 255, 0.04);
+            cursor: pointer;
+        }
+
+        .timer-card {
+            display: grid;
+            place-items: center;
+            padding: 26px 12px;
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            background: linear-gradient(135deg, rgba(104, 225, 253, 0.13), rgba(139, 92, 246, 0.12));
+        }
+
+        .timer-time {
+            font-size: clamp(54px, 12vw, 82px);
+            font-weight: 900;
+            letter-spacing: -0.08em;
+            line-height: 1;
+        }
+
+        .timer-label {
+            margin-top: 8px;
+            color: var(--muted);
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .timer-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .habits {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .habit {
+            min-height: 118px;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.055);
+            cursor: pointer;
+            text-align: left;
+            color: var(--text);
+        }
+
+        .habit-icon {
+            display: grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            font-size: 22px;
+        }
+
+        .habit strong {
+            display: block;
+            margin-top: 12px;
+        }
+
+        .habit span {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .habit.active {
+            border-color: rgba(74, 222, 128, 0.45);
+            background: rgba(74, 222, 128, 0.12);
+        }
+
+        .habit.active .habit-icon {
+            background: rgba(74, 222, 128, 0.2);
+        }
+
+        .quote {
+            display: flex;
+            gap: 14px;
+            margin-top: 16px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.055);
+        }
+
+        .quote-mark {
+            color: var(--accent);
+            font-size: 42px;
+            line-height: 1;
+        }
+
+        .quote p {
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .empty {
+            padding: 24px;
+            border: 1px dashed var(--line);
+            border-radius: 20px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 860px) {
+            .hero-content,
+            .section {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-card {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .shell {
+                width: min(100% - 20px, 1160px);
+                padding-top: 10px;
+            }
+
+            .hero,
+            .panel {
+                border-radius: 24px;
+                padding: 18px;
+            }
+
+            .hero-actions,
+            .timer-actions {
+                display: grid;
+                grid-template-columns: 1fr;
+            }
+
+            .task-form,
+            .habits,
+            .mini-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-content">
+                <div>
+                    <div class="eyebrow">⚡ NovaBoard · фокус без лишней магии</div>
+                    <h1 id="hero-title">Личный <span class="gradient-text">дневной штаб</span> для задач, привычек и фокуса.</h1>
+                    <p class="lead">Мини‑приложение хранит задачи и привычки в браузере, помогает запускать фокус‑сессии и показывает прогресс дня. Никакой регистрации — только ты, план и кнопка «начать».</p>
+                    <div class="hero-actions">
+                        <a class="btn" href="#tasks">Запланировать день</a>
+                        <a class="btn secondary" href="#focus">Запустить таймер</a>
+                    </div>
+                </div>
+
+                <aside class="hero-card" aria-label="Сводка дня">
+                    <div class="pulse-ring">
+                        <div>
+                            <strong id="score">0%</strong>
+                            <span>готовность</span>
+                        </div>
+                    </div>
+                    <div class="mini-grid">
+                        <div class="mini-stat">
+                            <b id="taskCount">0</b>
+                            <span>задач</span>
+                        </div>
+                        <div class="mini-stat">
+                            <b id="focusCount">0</b>
+                            <span>фокус‑сессий</span>
+                        </div>
+                        <div class="mini-stat">
+                            <b id="habitCount">0/3</b>
+                            <span>привычек</span>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="panel" id="tasks">
+                <div class="panel-header">
+                    <div>
+                        <h2>План дня</h2>
+                        <p>Добавь 1–5 задач, чтобы день не расползся как CSS без reset.</p>
+                    </div>
+                    <button class="ghost" id="clearDone" type="button">Убрать готовые</button>
+                </div>
+                <form class="task-form" id="taskForm">
+                    <input class="field" id="taskInput" type="text" maxlength="80" placeholder="Например: сверстать лендинг" autocomplete="off" required>
+                    <button class="btn" type="submit">Добавить</button>
+                </form>
+                <div class="task-list" id="taskList"></div>
+            </div>
+
+            <div class="panel" id="focus">
+                <div class="panel-header">
+                    <div>
+                        <h2>Фокус‑таймер</h2>
+                        <p>25 минут работы, затем честный перерыв.</p>
+                    </div>
+                </div>
+                <div class="timer-card">
+                    <div class="timer-time" id="timer">25:00</div>
+                    <div class="timer-label" id="timerLabel">готов к старту</div>
+                    <div class="timer-actions">
+                        <button class="btn" id="toggleTimer" type="button">Начать</button>
+                        <button class="btn secondary" id="resetTimer" type="button">Сбросить</button>
+                    </div>
+                </div>
+                <div class="quote">
+                    <div class="quote-mark">“</div>
+                    <p id="quoteText">Большой проект — это просто много маленьких действий, которые кто-то всё-таки сделал.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Ежедневные привычки</h2>
+                        <p>Отмечай базу: энергия, движение, обучение.</p>
+                    </div>
+                </div>
+                <div class="habits" id="habits"></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Что получилось</h2>
+                        <p>Проект полностью статический и работает прямо из файла или через локальный сервер.</p>
+                    </div>
+                </div>
+                <div class="task-list">
+                    <div class="task">
+                        <span class="check">✓</span>
+                        <div>
+                            <div class="task-title">Адаптивный интерфейс</div>
+                            <div class="task-meta">Desktop, tablet, mobile</div>
+                        </div>
+                    </div>
+                    <div class="task">
+                        <span class="check">✓</span>
+                        <div>
+                            <div class="task-title">LocalStorage</div>
+                            <div class="task-meta">Задачи и привычки сохраняются</div>
+                        </div>
+                    </div>
+                    <div class="task">
+                        <span class="check">✓</span>
+                        <div>
+                            <div class="task-title">Интерактивный таймер</div>
+                            <div class="task-meta">Старт, пауза, сброс и счётчик сессий</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const storageKey = 'novaboard-state-v1';
+        const createId = () => {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+
+            return `item-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        };
+        const defaultHabits = [
+            { id: 'water', icon: '💧', title: 'Вода', hint: '2 литра без героизма', done: false },
+            { id: 'move', icon: '🚶', title: 'Движение', hint: '15 минут прогулки', done: false },
+            { id: 'learn', icon: '📚', title: 'Обучение', hint: '1 новая идея', done: false }
+        ];
+        const defaultTasks = [
+            { id: createId(), title: 'Выбрать главный результат дня', done: false, createdAt: Date.now() },
+            { id: createId(), title: 'Сделать первый 25‑минутный фокус‑рывок', done: false, createdAt: Date.now() + 1 }
+        ];
+        const quotes = [
+            'Большой проект — это просто много маленьких действий, которые кто-то всё-таки сделал.',
+            'Фокус — это не напряжение, а вежливый отказ всему лишнему.',
+            'План на день должен помещаться в голову, а не требовать отдельного отдела аналитики.',
+            'Сначала один аккуратный шаг. Потом можно красиво усложнять.'
+        ];
+
+        const elements = {
+            score: document.querySelector('#score'),
+            taskCount: document.querySelector('#taskCount'),
+            focusCount: document.querySelector('#focusCount'),
+            habitCount: document.querySelector('#habitCount'),
+            taskForm: document.querySelector('#taskForm'),
+            taskInput: document.querySelector('#taskInput'),
+            taskList: document.querySelector('#taskList'),
+            clearDone: document.querySelector('#clearDone'),
+            habits: document.querySelector('#habits'),
+            timer: document.querySelector('#timer'),
+            timerLabel: document.querySelector('#timerLabel'),
+            toggleTimer: document.querySelector('#toggleTimer'),
+            resetTimer: document.querySelector('#resetTimer'),
+            quoteText: document.querySelector('#quoteText')
+        };
+
+        const loadState = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey));
+                if (!saved) {
+                    throw new Error('Empty storage');
+                }
+
+                return {
+                    tasks: Array.isArray(saved.tasks) ? saved.tasks : defaultTasks,
+                    habits: Array.isArray(saved.habits) ? saved.habits : defaultHabits,
+                    focusSessions: Number.isInteger(saved.focusSessions) ? saved.focusSessions : 0
+                };
+            } catch {
+                return {
+                    tasks: defaultTasks,
+                    habits: defaultHabits,
+                    focusSessions: 0
+                };
+            }
+        };
+
+        let state = loadState();
+        let timerSeconds = 25 * 60;
+        let timerId = null;
+
+        const saveState = () => {
+            localStorage.setItem(storageKey, JSON.stringify(state));
+        };
+
+        const renderStats = () => {
+            const doneTasks = state.tasks.filter((task) => task.done).length;
+            const doneHabits = state.habits.filter((habit) => habit.done).length;
+            const totalUnits = Math.max(state.tasks.length + state.habits.length, 1);
+            const progress = Math.round(((doneTasks + doneHabits) / totalUnits) * 100);
+
+            elements.score.textContent = `${progress}%`;
+            elements.taskCount.textContent = state.tasks.length;
+            elements.focusCount.textContent = state.focusSessions;
+            elements.habitCount.textContent = `${doneHabits}/${state.habits.length}`;
+        };
+
+        const renderTasks = () => {
+            elements.taskList.innerHTML = '';
+
+            if (!state.tasks.length) {
+                const empty = document.createElement('div');
+                empty.className = 'empty';
+                empty.textContent = 'План пуст. Идеально для отпуска, подозрительно для будня.';
+                elements.taskList.append(empty);
+                renderStats();
+                return;
+            }
+
+            state.tasks.forEach((task) => {
+                const item = document.createElement('article');
+                item.className = `task${task.done ? ' done' : ''}`;
+
+                const toggle = document.createElement('button');
+                toggle.className = 'check';
+                toggle.type = 'button';
+                toggle.textContent = task.done ? '✓' : '';
+                toggle.setAttribute('aria-label', task.done ? 'Вернуть задачу' : 'Отметить задачу');
+                toggle.addEventListener('click', () => {
+                    state.tasks = state.tasks.map((entry) => entry.id === task.id ? { ...entry, done: !entry.done } : entry);
+                    saveState();
+                    renderTasks();
+                });
+
+                const text = document.createElement('div');
+                const title = document.createElement('div');
+                title.className = 'task-title';
+                title.textContent = task.title;
+                const meta = document.createElement('div');
+                meta.className = 'task-meta';
+                meta.textContent = task.done ? 'готово' : 'в работе';
+                text.append(title, meta);
+
+                const remove = document.createElement('button');
+                remove.className = 'ghost';
+                remove.type = 'button';
+                remove.textContent = 'Удалить';
+                remove.addEventListener('click', () => {
+                    state.tasks = state.tasks.filter((entry) => entry.id !== task.id);
+                    saveState();
+                    renderTasks();
+                });
+
+                item.append(toggle, text, remove);
+                elements.taskList.append(item);
+            });
+
+            renderStats();
+        };
+
+        const renderHabits = () => {
+            elements.habits.innerHTML = '';
+
+            state.habits.forEach((habit) => {
+                const button = document.createElement('button');
+                button.className = `habit${habit.done ? ' active' : ''}`;
+                button.type = 'button';
+                button.innerHTML = `
+                    <span class="habit-icon">${habit.icon}</span>
+                    <strong>${habit.title}</strong>
+                    <span>${habit.done ? 'Выполнено' : habit.hint}</span>
+                `;
+                button.addEventListener('click', () => {
+                    state.habits = state.habits.map((entry) => entry.id === habit.id ? { ...entry, done: !entry.done } : entry);
+                    saveState();
+                    renderHabits();
+                    renderStats();
+                });
+
+                elements.habits.append(button);
+            });
+        };
+
+        const formatTime = (seconds) => {
+            const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const rest = (seconds % 60).toString().padStart(2, '0');
+            return `${minutes}:${rest}`;
+        };
+
+        const setTimer = () => {
+            elements.timer.textContent = formatTime(timerSeconds);
+        };
+
+        const stopTimer = (label = 'пауза') => {
+            clearInterval(timerId);
+            timerId = null;
+            elements.toggleTimer.textContent = 'Продолжить';
+            elements.timerLabel.textContent = label;
+        };
+
+        const finishSession = () => {
+            stopTimer('сессия завершена');
+            timerSeconds = 25 * 60;
+            state.focusSessions += 1;
+            elements.toggleTimer.textContent = 'Начать';
+            elements.quoteText.textContent = quotes[state.focusSessions % quotes.length];
+            saveState();
+            renderStats();
+            setTimer();
+        };
+
+        elements.taskForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const title = elements.taskInput.value.trim();
+
+            if (!title) {
+                return;
+            }
+
+            state.tasks = [
+                ...state.tasks,
+                { id: createId(), title, done: false, createdAt: Date.now() }
+            ];
+            elements.taskInput.value = '';
+            saveState();
+            renderTasks();
+        });
+
+        elements.clearDone.addEventListener('click', () => {
+            state.tasks = state.tasks.filter((task) => !task.done);
+            saveState();
+            renderTasks();
+        });
+
+        elements.toggleTimer.addEventListener('click', () => {
+            if (timerId) {
+                stopTimer();
+                return;
+            }
+
+            elements.toggleTimer.textContent = 'Пауза';
+            elements.timerLabel.textContent = 'фокус идёт';
+            timerId = setInterval(() => {
+                timerSeconds -= 1;
+                setTimer();
+
+                if (timerSeconds <= 0) {
+                    finishSession();
+                }
+            }, 1000);
+        });
+
+        elements.resetTimer.addEventListener('click', () => {
+            stopTimer('готов к старту');
+            timerSeconds = 25 * 60;
+            elements.toggleTimer.textContent = 'Начать';
+            setTimer();
+        });
+
+        renderTasks();
+        renderHabits();
+        renderStats();
+        setTimer();
+    </script>
+</body>
+</html>
